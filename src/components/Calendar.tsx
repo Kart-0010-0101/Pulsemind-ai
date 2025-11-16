@@ -26,34 +26,87 @@ interface CreateEventModalProps {
 }
 
 const CreateEventModal: React.FC<CreateEventModalProps> = ({ isOpen, onClose, onEventCreated }) => {
+  // Get today's date in YYYY-MM-DD format for the date input
+  const getTodayDate = () => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  };
+
+  // Get current time in HH:MM format
+  const getCurrentTime = () => {
+    const now = new Date();
+    return now.toTimeString().slice(0, 5);
+  };
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    date: '',
-    time: '',
+    date: getTodayDate(),
+    time: getCurrentTime(),
     sport: 'Other', // Default val
     duration: 60, // Default 1 hour
     maxParticipants: 10, // Default value
     location: 'Online' // Default value
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+
 //chigesh made this
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
+    setSuccessMessage('');
+    
     try {
       const token = localStorage.getItem('token');
       // Combine date and time for the server
       const dateTime = new Date(`${formData.date}T${formData.time}`);
       
-      await axios.post('https://nirvaanai-i5fq.onrender.com/api/events', {
-        ...formData,
-        date: dateTime.toISOString()
-      }, {
+      const eventData = {
+        sport: formData.sport,
+        title: formData.title,
+        description: formData.description,
+        date: dateTime.toISOString(),
+        duration: formData.duration,
+        maxParticipants: formData.maxParticipants,
+        location: formData.location
+      };
+      
+      console.log('Creating event with data:', eventData);
+      
+      const response = await axios.post('http://localhost:5000/api/events', eventData, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      onEventCreated();
-      onClose();
-    } catch (error) {
-      console.error('Error creating event:', error);
+      
+      console.log('Event created successfully:', response.data);
+      
+      // Show success message
+      setSuccessMessage('✅ Event created successfully!');
+      
+      // Wait a bit to show the message, then close
+      setTimeout(() => {
+        // Reset form to defaults
+        setFormData({
+          title: '',
+          description: '',
+          date: getTodayDate(),
+          time: getCurrentTime(),
+          sport: 'Other',
+          duration: 60,
+          maxParticipants: 10,
+          location: 'Online'
+        });
+        
+        setSuccessMessage('');
+        onEventCreated();
+        onClose();
+      }, 1000);
+      
+    } catch (error: any) {
+      console.error('Error creating event:', error.response?.data || error.message);
+      alert('Failed to create event: ' + (error.response?.data?.error || error.message));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 //future
@@ -63,6 +116,19 @@ const CreateEventModal: React.FC<CreateEventModalProps> = ({ isOpen, onClose, on
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
       <div className="bg-stress-dark p-6 rounded-xl w-full max-w-md border border-yellow-500/20">
         <h2 className="text-2xl font-bold text-white mb-4">Create New Event</h2>
+        
+        {successMessage && (
+          <div className="mb-4 p-3 bg-green-500/20 border border-green-500/50 rounded-lg text-green-400 text-center">
+            {successMessage}
+          </div>
+        )}
+        
+        <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+          <p className="text-yellow-500/90 text-xs">
+            💡 Tip: Events are displayed in "This Week's Events". Create events for dates within the current week to see them appear immediately.
+          </p>
+        </div>
+        
         <form onSubmit={handleSubmit} className="space-y-4">
           <div id="lipupu">
             <label className="block text-yellow-500 mb-1">Title</label>
@@ -112,14 +178,23 @@ const CreateEventModal: React.FC<CreateEventModalProps> = ({ isOpen, onClose, on
               type="button"
               onClick={onClose}
               className="px-4 py-2 text-yellow-500 hover:text-yellow-400"
+              disabled={isSubmitting}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-yellow-500 text-black rounded-lg hover:bg-yellow-400"
+              className="px-4 py-2 bg-yellow-500 text-black rounded-lg hover:bg-yellow-400 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+              disabled={isSubmitting}
             >
-              Create Event
+              {isSubmitting ? (
+                <>
+                  <span className="inline-block w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span>
+                  <span>Creating...</span>
+                </>
+              ) : (
+                <span>Create Event</span>
+              )}
             </button>
           </div>
         </form>
@@ -136,7 +211,7 @@ const Calendar: React.FC = () => {
   const fetchEvents = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get('https://nirvaanai-i5fq.onrender.com/api/events', {
+      const response = await axios.get('http://localhost:5000/api/events', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setEvents(response.data);

@@ -1,9 +1,35 @@
 {
-  "name": "vite-react-typescript-starter",
+  "name": "pulsemind",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
-  "license": "MIT",
+  "description": "A progressive mental wellness platform with AI-powered therapy, toxicity prevention, and staged community access based on emotional readiness.",
+  "author": "Karthik B <karthik.b.college@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kart-0010-0101/Pulsemind-ai.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kart-0010-0101/Pulsemind-ai/issues"
+  },
+  "homepage": "https://github.com/Kart-0010-0101/Pulsemind-ai#readme",
+  "keywords": [
+    "mental-health",
+    "wellness",
+    "react",
+    "typescript",
+    "ai-chatbot",
+    "therapy",
+    "hackathon",
+    "progressive-trust",
+    "toxicity-prevention",
+    "readiness-meter",
+    "guardian-consent",
+    "mongodb",
+    "express",
+    "gemini",
+    "google-oauth"
+  ],
   "scripts": {
     "dev": "vite",
     "start": "node server.js",

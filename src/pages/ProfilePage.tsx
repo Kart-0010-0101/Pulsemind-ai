@@ -25,6 +25,8 @@ import {
   Legend
 } from 'chart.js';
 import CalendarComponent from '../components/Calendar';
+import ReadinessMeter from '../components/ReadinessMeter';
+import axios from 'axios';
 
 ChartJS.register(
   CategoryScale,
@@ -56,6 +58,7 @@ const ProfilePage: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [assessmentHistory, setAssessmentHistory] = useState<AssessmentResult[]>([]);
+  const [readinessData, setReadinessData] = useState<any>(null);
 
   useEffect(() => {
     if (user) {
@@ -63,8 +66,42 @@ const ProfilePage: React.FC = () => {
       if (results) {
         setAssessmentHistory(JSON.parse(results));
       }
+      
+      // Fetch readiness data
+      fetchReadinessData();
+      
+      // Refresh on visibility change (when user returns to tab)
+      const handleVisibilityChange = () => {
+        if (!document.hidden) {
+          fetchReadinessData();
+        }
+      };
+      
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+      
+      // Poll every 10 seconds
+      const interval = setInterval(() => {
+        fetchReadinessData();
+      }, 10000);
+      
+      return () => {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        clearInterval(interval);
+      };
     }
   }, [user]);
+  
+  const fetchReadinessData = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get('http://localhost:5000/api/user/readiness', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setReadinessData(response.data);
+    } catch (error) {
+      console.error('Error fetching readiness:', error);
+    }
+  };
 
   // If no user is logged in, redirect to login
   if (!user) {
@@ -211,6 +248,13 @@ const ProfilePage: React.FC = () => {
               </div>
             </div>
 
+            {/* Readiness Meter */}
+            {readinessData && (
+              <div className="mb-8">
+                <ReadinessMeter readinessData={readinessData} />
+              </div>
+            )}
+
             {/* Sentiscope History */}
             <div className="bg-black/40 backdrop-blur-sm rounded-2xl p-8 mb-8 border border-yellow-500/20">
               <h2 className="text-xl font-bold text-white mb-6">Sentiscope History</h2>
@@ -257,6 +301,37 @@ const ProfilePage: React.FC = () => {
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Quick Access Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              <button
+                onClick={() => navigate('/diary')}
+                className="bg-gradient-to-br from-yellow-500/20 to-yellow-600/10 backdrop-blur-sm rounded-2xl p-6 border border-yellow-500/30 hover:border-yellow-500/50 transition-all group text-left"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-3 bg-yellow-500/20 rounded-lg group-hover:scale-110 transition-transform">
+                    <span className="text-3xl">📔</span>
+                  </div>
+                  <ChevronRight className="w-6 h-6 text-yellow-500/60 group-hover:text-yellow-500 group-hover:translate-x-1 transition-all" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Personal Diary</h3>
+                <p className="text-white/70 text-sm">Write your thoughts in a secure, password-protected journal</p>
+              </button>
+
+              <button
+                onClick={() => navigate('/mood-assessment')}
+                className="bg-gradient-to-br from-blue-500/20 to-blue-600/10 backdrop-blur-sm rounded-2xl p-6 border border-blue-500/30 hover:border-blue-500/50 transition-all group text-left"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-3 bg-blue-500/20 rounded-lg group-hover:scale-110 transition-transform">
+                    <Activity className="w-6 h-6 text-blue-500" />
+                  </div>
+                  <ChevronRight className="w-6 h-6 text-blue-500/60 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Sentiscope</h3>
+                <p className="text-white/70 text-sm">Take a mood assessment and get personalized recommendations</p>
+              </button>
             </div>
 
             {/* Logout Button */}

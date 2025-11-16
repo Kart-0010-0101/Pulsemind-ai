@@ -1,11 +1,54 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { BookOpen, TrendingUp, Heart, AlertCircle } from 'lucide-react';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 
 const ReadingTherapy: React.FC = () => {
+  const location = useLocation();
+  const [therapyContext, setTherapyContext] = useState<any>(null);
+
   useEffect(() => {
+    // Scroll to top on page load
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    
     AOS.init();
-  }, []);
+    
+    // Get therapy context from navigation state or localStorage
+    const contextFromState = location.state;
+    const contextFromStorage = localStorage.getItem('current_therapy_context');
+    
+    if (contextFromState) {
+      setTherapyContext(contextFromState);
+    } else if (contextFromStorage) {
+      try {
+        setTherapyContext(JSON.parse(contextFromStorage));
+      } catch (error) {
+        console.error('Error parsing therapy context:', error);
+      }
+    }
+    
+    // Track therapy adoption
+    trackTherapyAdoption();
+  }, [location]);
+  
+  const trackTherapyAdoption = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        await fetch('http://localhost:5000/api/user/track-engagement', {
+          method: 'POST',
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ action: 'therapy_adoption' })
+        });
+      }
+    } catch (error) {
+      console.error('Error tracking therapy:', error);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-black">
@@ -32,6 +75,116 @@ const ReadingTherapy: React.FC = () => {
           </div>
         </div>
       </header>
+
+      {/* Personalized Context Section */}
+      {therapyContext && (
+        <section className="py-16 px-4 bg-gradient-to-b from-gray-900 to-gray-800">
+          <div className="max-w-6xl mx-auto">
+            {/* Assessment Summary Card */}
+            <div className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-2xl p-8 border border-blue-500/30 mb-8" data-aos="fade-up">
+              <div className="flex items-center space-x-3 mb-4">
+                <Heart className="w-8 h-8 text-stress-yellow" />
+                <h2 className="text-3xl font-bold text-white">Your Personalized Reading Journey</h2>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                {/* Wellness Score */}
+                <div className="bg-white/10 rounded-xl p-6 backdrop-blur-sm">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <TrendingUp className="w-5 h-5 text-green-400" />
+                    <h3 className="text-white/80 font-semibold">Wellness Score</h3>
+                  </div>
+                  <p className="text-4xl font-bold text-stress-yellow">{therapyContext.score}%</p>
+                  <p className="text-white/60 text-sm mt-2">
+                    {therapyContext.score >= 70 ? 'Great progress!' : 
+                     therapyContext.score >= 40 ? 'Keep going!' : 
+                     'We\'re here to help'}
+                  </p>
+                </div>
+
+                {/* Mood Summary */}
+                <div className="md:col-span-2 bg-white/10 rounded-xl p-6 backdrop-blur-sm">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <AlertCircle className="w-5 h-5 text-blue-400" />
+                    <h3 className="text-white/80 font-semibold">Your Current State</h3>
+                  </div>
+                  <p className="text-white/90 leading-relaxed">{therapyContext.moodSummary}</p>
+                </div>
+              </div>
+
+              {/* Why Reading Therapy */}
+              {therapyContext.reasoning && (
+                <div className="bg-white/10 rounded-xl p-6 backdrop-blur-sm mt-6">
+                  <div className="flex items-center space-x-2 mb-3">
+                    <BookOpen className="w-5 h-5 text-stress-yellow" />
+                    <h3 className="text-white font-semibold">Why Reading Therapy?</h3>
+                  </div>
+                  <p className="text-white/80 leading-relaxed">{therapyContext.reasoning}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Personalized Reading Recommendations */}
+            <div className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-xl p-6 border border-purple-500/30">
+              <div className="flex items-center space-x-3 mb-4">
+                <BookOpen className="w-6 h-6 text-purple-400" />
+                <h3 className="text-2xl font-bold text-white">Recommended Reading</h3>
+              </div>
+              <p className="text-white/70 mb-6">
+                Based on your assessment, here's what we suggest:
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {therapyContext.score < 40 ? (
+                  <>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Comforting Stories</h4>
+                      <p className="text-white/60 text-sm">Gentle narratives to soothe and inspire hope</p>
+                    </div>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Self-Care Articles</h4>
+                      <p className="text-white/60 text-sm">Practical advice for mental wellness</p>
+                    </div>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Healing Quotes</h4>
+                      <p className="text-white/60 text-sm">Words of encouragement and strength</p>
+                    </div>
+                  </>
+                ) : therapyContext.score < 70 ? (
+                  <>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Growth Mindset Books</h4>
+                      <p className="text-white/60 text-sm">Stories of resilience and progress</p>
+                    </div>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Life Lessons</h4>
+                      <p className="text-white/60 text-sm">Insightful articles for personal development</p>
+                    </div>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Motivational Quotes</h4>
+                      <p className="text-white/60 text-sm">Inspiration to keep moving forward</p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Success Stories</h4>
+                      <p className="text-white/60 text-sm">Tales of achievement to fuel your momentum</p>
+                    </div>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Adventure Reads</h4>
+                      <p className="text-white/60 text-sm">Exciting stories to match your positive energy</p>
+                    </div>
+                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                      <h4 className="text-white font-semibold mb-2">Empowering Quotes</h4>
+                      <p className="text-white/60 text-sm">Bold words for your confident spirit</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Benefits Section */}
       <section id="Benefits" className="py-20 px-4 bg-gray-900">

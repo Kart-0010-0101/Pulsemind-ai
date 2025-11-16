@@ -28,7 +28,7 @@ function CreateEvent() {
       }
 
       await axios.post(
-        'https://nirvaanai-i5fq.onrender.com/api/events',
+        'http://localhost:5000/api/events',
         {
           sport,
           title,

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { Send, Volume2, VolumeX, Mic, MicOff } from 'lucide-react';
+import axios from 'axios';
 
 // Add TypeScript declarations for Web Speech API
 declare global {
@@ -80,11 +81,28 @@ function ChatWithPulse() {
     } else {
       console.warn('Google AI not initialized - missing API key');
     }
+    
+    // Track session engagement
+    trackEngagement('session');
   }, []);
+  
+  const trackEngagement = async (action: string, data?: any) => {
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        await axios.post('http://localhost:5000/api/user/track-engagement', 
+          { action, data },
+          { headers: { Authorization: `Bearer ${token}` }}
+        );
+      }
+    } catch (error) {
+      console.error('Error tracking engagement:', error);
+    }
+  };
   
   const testConnection = async () => {
     try {
-      const model = genAI?.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const model = genAI?.getGenerativeModel({ model: "gemini-2.5-flash" });
       if (model) {
         const result = await model.generateContent("Say hello");
         const response = await result.response;
@@ -296,7 +314,7 @@ function ChatWithPulse() {
       }
       
       // Initialize the model
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
       // Prepare the conversation context
       const conversationHistory = messages.map(msg => 
@@ -305,13 +323,15 @@ function ChatWithPulse() {
 
       const prompt = `You are PulseMind AI, an empathetic and professional AI assistant focused on mental wellness and stress management.
 
+CRITICAL INSTRUCTION: Always respond in the SAME LANGUAGE that the user is using. If they write in Hindi, respond in Hindi. If they write in Spanish, respond in Spanish. If they write in English, respond in English. Match the user's language exactly.
+
 Keep responses short, calming, and supportive (1–3 sentences).
 
 Maintain a gentle, understanding tone, like a compassionate guide.
 
 Avoid medical diagnosis or complex advice—focus on emotional support, reassurance, and simple coping suggestions.
 
-Use plain, non-technical language.
+Use plain, non-technical language appropriate for the user's language.
 
 Example scenarios include:
 - Someone feeling overwhelmed, anxious, sad, or low on motivation

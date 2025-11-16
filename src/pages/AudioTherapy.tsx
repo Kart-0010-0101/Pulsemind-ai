@@ -1,18 +1,59 @@
 import React, { useEffect, useState } from 'react';
-import { Music, Activity, Laugh, BookOpen, User, MessageCircle, ArrowRight } from 'lucide-react';
+import { Music, TrendingUp, Heart, AlertCircle } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 import MoodAssessment from '../components/MoodAssessment';
+import SpotifyRecommendations from '../components/SpotifyRecommendations';
 
 function AudioTherapy() {
-  const [showAssessment, setShowAssessment] = useState(false);
+  const location = useLocation();
+  const [therapyContext, setTherapyContext] = useState<any>(null);
 
   useEffect(() => {
+    // Scroll to top on page load
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    
     AOS.init();
-  }, []);
+    
+    // Get therapy context from navigation state or localStorage
+    const contextFromState = location.state;
+    const contextFromStorage = localStorage.getItem('current_therapy_context');
+    
+    if (contextFromState) {
+      setTherapyContext(contextFromState);
+    } else if (contextFromStorage) {
+      try {
+        setTherapyContext(JSON.parse(contextFromStorage));
+      } catch (error) {
+        console.error('Error parsing therapy context:', error);
+      }
+    }
+    
+    // Track therapy adoption
+    trackTherapyAdoption();
+  }, [location]);
+  
+  const trackTherapyAdoption = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        await fetch('http://localhost:5000/api/user/track-engagement', {
+          method: 'POST',
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ action: 'therapy_adoption' })
+        });
+      }
+    } catch (error) {
+      console.error('Error tracking therapy:', error);
+    }
+  };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-gray-900">
       {/* Header Section */}
       <header className="relative h-screen">
         <div 
@@ -33,16 +74,67 @@ function AudioTherapy() {
               Listen to Music, Motivational Podcasts and Audiobooks <br />
               to gain some happiness, knowledge and also lighten your stress side by side.
             </h3>
-            {/* <button
-              onClick={() => setShowAssessment(true)}
-              className="px-8 py-4 bg-stress-yellow text-gray-900 rounded-full text-lg font-semibold hover:bg-opacity-90 transition-all"
-              data-aos="fade-up" data-aos-duration="1000"
-            >
-              
-            </button> */}
           </div>
         </div>
       </header>
+
+      {/* Personalized Context Section */}
+      {therapyContext && (
+        <section className="py-16 px-4 bg-gradient-to-b from-gray-900 to-gray-800">
+          <div className="max-w-6xl mx-auto">
+            {/* Assessment Summary Card */}
+            <div className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-2xl p-8 border border-blue-500/30 mb-8" data-aos="fade-up">
+              <div className="flex items-center space-x-3 mb-4">
+                <Heart className="w-8 h-8 text-stress-yellow" />
+                <h2 className="text-3xl font-bold text-white">Your Personalized Audio Journey</h2>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                {/* Wellness Score */}
+                <div className="bg-white/10 rounded-xl p-6 backdrop-blur-sm">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <TrendingUp className="w-5 h-5 text-green-400" />
+                    <h3 className="text-white/80 font-semibold">Wellness Score</h3>
+                  </div>
+                  <p className="text-4xl font-bold text-stress-yellow">{therapyContext.score}%</p>
+                  <p className="text-white/60 text-sm mt-2">
+                    {therapyContext.score >= 70 ? 'Great progress!' : 
+                     therapyContext.score >= 40 ? 'Keep going!' : 
+                     'We\'re here to help'}
+                  </p>
+                </div>
+
+                {/* Mood Summary */}
+                <div className="md:col-span-2 bg-white/10 rounded-xl p-6 backdrop-blur-sm">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <AlertCircle className="w-5 h-5 text-blue-400" />
+                    <h3 className="text-white/80 font-semibold">Your Current State</h3>
+                  </div>
+                  <p className="text-white/90 leading-relaxed">{therapyContext.moodSummary}</p>
+                </div>
+              </div>
+
+              {/* Why Audio Therapy */}
+              {therapyContext.reasoning && (
+                <div className="bg-white/10 rounded-xl p-6 backdrop-blur-sm mt-6">
+                  <div className="flex items-center space-x-2 mb-3">
+                    <Music className="w-5 h-5 text-stress-yellow" />
+                    <h3 className="text-white font-semibold">Why Audio Therapy?</h3>
+                  </div>
+                  <p className="text-white/80 leading-relaxed">{therapyContext.reasoning}</p>
+                </div>
+              )}
+            </div>
+
+            {/* AI-Powered Spotify Recommendations */}
+            <SpotifyRecommendations 
+              moodSummary={therapyContext.moodSummary}
+              reasoning={therapyContext.reasoning}
+              score={therapyContext.score}
+            />
+          </div>
+        </section>
+      )}
 
       {/* Mood Assessment Section
       {showAssessment && (
@@ -106,7 +198,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/0p6UzeMN67UnhzF6YHGrEH?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -117,7 +209,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/show/5ZxgpIlnsT8kILxQItEQ5f?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -128,7 +220,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/4ahVo34YZsDDtCgXX5KS5P?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -139,7 +231,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/3ZvJ1jpxtjFIZ8sTghil7u?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -150,7 +242,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/0vEWGG6S1wL6IbxJsxb3sF?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -161,7 +253,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/0PLXymZ2KH89Ty2KGFpREP?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -172,7 +264,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/3qZRmQtsUgHyOVNmZzxxPw?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -183,7 +275,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/3rG0WSWKcQ4iEM4JkLQRGg?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -194,7 +286,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/2UmljSQsLNonJRZ88b2zfx?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -205,7 +297,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/24JEpPldCxgeqGprKO7kMI?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -216,7 +308,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/5nWxL1XA1Jr3C3aJLem5ZK?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -227,7 +319,7 @@ function AudioTherapy() {
             <iframe
               className="w-full rounded-lg"
               src="https://open.spotify.com/embed/episode/06OxqMY33JiZ23Pxw8NmDs?utm_source=generator"
-              height="152"
+              height="232"
               frameBorder="0"
               allowFullScreen
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -245,7 +337,7 @@ function AudioTherapy() {
               <img 
                 src="https://m.media-amazon.com/images/I/41wuB-s8vRL._SL300_.jpg" 
                 alt="The Power of Now" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Power of Now</h3>
@@ -261,7 +353,7 @@ function AudioTherapy() {
               <img 
                 src="https://m.media-amazon.com/images/I/51-nXsSRfZL._SL300_.jpg" 
                 alt="Atomic Habits" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">Atomic Habits</h3>
@@ -277,7 +369,7 @@ function AudioTherapy() {
               <img 
                 src="https://m.media-amazon.com/images/I/41ZxwGrcC9L._SL300_.jpg" 
                 alt="The Alchemist" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Alchemist</h3>
@@ -293,7 +385,7 @@ function AudioTherapy() {
               <img 
                 src="https://m.media-amazon.com/images/I/41+GyScGExL._SL300_.jpg" 
                 alt="The Four Agreements" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Four Agreements</h3>
@@ -307,9 +399,9 @@ function AudioTherapy() {
           <div data-aos="fade-up" data-aos-duration="800" className="bg-black rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center space-x-4 mb-4">
               <img 
-                src="https://m.media-amazon.com/images/I/41+GyScGExL._SL300_.jpg" 
+                src="https://m.media-amazon.com/images/I/41vFDHMomNL._SL300_.jpg" 
                 alt="The Untethered Soul" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Untethered Soul</h3>
@@ -323,9 +415,9 @@ function AudioTherapy() {
           <div data-aos="fade-up" data-aos-duration="800" className="bg-black rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center space-x-4 mb-4">
               <img 
-                src="https://m.media-amazon.com/images/I/41+GyScGExL._SL300_.jpg" 
+                src="https://m.media-amazon.com/images/I/41oKJQ1kJUL._SL300_.jpg" 
                 alt="The Seven Spiritual Laws of Success" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Seven Spiritual Laws of Success</h3>
@@ -339,9 +431,9 @@ function AudioTherapy() {
           <div data-aos="fade-up" data-aos-duration="800" className="bg-black rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center space-x-4 mb-4">
               <img 
-                src="https://m.media-amazon.com/images/I/41+GyScGExL._SL300_.jpg" 
+                src="https://m.media-amazon.com/images/I/51j8OO5Ub3L._SL300_.jpg" 
                 alt="The Art of Happiness" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Art of Happiness</h3>
@@ -355,9 +447,9 @@ function AudioTherapy() {
           <div data-aos="fade-up" data-aos-duration="800" className="bg-black rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center space-x-4 mb-4">
               <img 
-                src="https://m.media-amazon.com/images/I/41+GyScGExL._SL300_.jpg" 
+                src="https://m.media-amazon.com/images/I/51pkZXxOEtL._SL300_.jpg" 
                 alt="The Power of Positive Thinking" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Power of Positive Thinking</h3>
@@ -371,9 +463,9 @@ function AudioTherapy() {
           <div data-aos="fade-up" data-aos-duration="800" className="bg-black rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center space-x-4 mb-4">
               <img 
-                src="https://m.media-amazon.com/images/I/41+GyScGExL._SL300_.jpg" 
+                src="https://m.media-amazon.com/images/I/51rJMl7LBML._SL300_.jpg" 
                 alt="The Miracle Morning" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Miracle Morning</h3>
@@ -387,9 +479,9 @@ function AudioTherapy() {
           <div data-aos="fade-up" data-aos-duration="800" className="bg-black rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <div className="flex items-center space-x-4 mb-4">
               <img 
-                src="https://m.media-amazon.com/images/I/41+GyScGExL._SL300_.jpg" 
+                src="https://m.media-amazon.com/images/I/51j-p2daQ4L._SL300_.jpg" 
                 alt="The Happiness Project" 
-                className="w-24 h-24 object-cover rounded-lg"
+                className="w-24 h-36 object-cover rounded-lg shadow-md"
               />
               <div>
                 <h3 className="text-xl font-semibold">The Happiness Project</h3>

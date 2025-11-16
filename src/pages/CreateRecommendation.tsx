@@ -24,7 +24,7 @@ function CreateRecommendation() {
       }
 
       await axios.post(
-        'https://nirvaanai-i5fq.onrender.com/api/recommendations',
+        'http://localhost:5000/api/recommendations',
         { type, title, description },
         {
           headers: { Authorization: `Bearer ${token}` }
